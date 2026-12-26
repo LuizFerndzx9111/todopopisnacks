@@ -482,7 +482,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <small>Sitio web diseñado y creado por JeanZ @realpatron.</small>
+      <small>Sitio web diseñado a partir del perfil público de Instagram @todopopisnacks.</small>
     </div>
   </footer>
 
@@ -498,6 +498,97 @@
         <a href="https://www.instagram.com/todopopisnacks/" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
           Ver en @todopopisnacks
         </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra flotante discreta: Música ambiente + Panel de visitas -->
+  <div class="floating-tools-dock" aria-label="Controles de ambiente y analítica">
+    <div class="ambient-widget" id="ambientWidget">
+      <button type="button" class="ambient-toggle" id="ambientToggleBtn" aria-label="Reproducir o pausar música ambiente" title="Música ambiente">
+        <span class="ambient-icon" id="ambientIcon" aria-hidden="true">🎵</span>
+        <span class="ambient-label" id="ambientStatus">Música ambiente</span>
+      </button>
+      <input
+        type="range"
+        id="ambientVolume"
+        class="ambient-volume"
+        min="0"
+        max="100"
+        value="35"
+        aria-label="Volumen de música ambiente"
+      />
+    </div>
+
+    <button type="button" class="analytics-trigger" id="openAnalyticsBtn" aria-label="Abrir panel de visitas y ubicación">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span>Visitas: <strong id="visitBadgeCount">—</strong></span>
+    </button>
+  </div>
+
+  <!-- Modal Panel de Visitas, IP, Sector y Exactitud -->
+  <div class="analytics-modal" id="analyticsModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="analyticsTitle">
+    <div class="lightbox-backdrop" id="analyticsBackdrop"></div>
+    <div class="analytics-panel">
+      <div class="analytics-header">
+        <div>
+          <span class="eyebrow eyebrow-gold">Analítica en vivo</span>
+          <h3 id="analyticsTitle">Visitas, Sector y Ubicación</h3>
+          <p class="analytics-mode-note" id="analyticsModeNote">Cargando registro de visitas...</p>
+        </div>
+        <button type="button" class="analytics-close" id="closeAnalyticsBtn" aria-label="Cerrar panel de visitas">✕</button>
+      </div>
+
+      <div class="analytics-kpis">
+        <div class="kpi-card">
+          <small>Total de visitas</small>
+          <strong id="kpiTotalVisits">0</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Visitantes únicos</small>
+          <strong id="kpiUniqueVisitors">0</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Tu IP pública</small>
+          <strong id="kpiCurrentIp">Detectando...</strong>
+        </div>
+        <div class="kpi-card">
+          <small>Sector / Ciudad y Exactitud</small>
+          <strong id="kpiCurrentLocation">Detectando...</strong>
+        </div>
+      </div>
+
+      <div class="analytics-actions-bar">
+        <button type="button" class="btn btn-primary btn-sm" id="requestGpsBtn">
+          📍 Mejorar exactitud con GPS (opcional)
+        </button>
+        <button type="button" class="btn btn-outline-light btn-sm" id="exportCsvBtn">
+          ⬇ Exportar CSV
+        </button>
+      </div>
+
+      <p class="analytics-hint" id="analyticsHint">
+        La geolocalización por IP estima país, provincia y ciudad (~5–25 km). Para conocer el sector exacto en metros se requiere que el visitante autorice el GPS del navegador.
+      </p>
+
+      <div class="analytics-table-wrap">
+        <table class="analytics-table">
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>IP</th>
+              <th>País / Provincia</th>
+              <th>Sector / Ciudad</th>
+              <th>Exactitud</th>
+              <th>Dispositivo</th>
+            </tr>
+          </thead>
+          <tbody id="visitsTableBody">
+            <tr>
+              <td colspan="6">Cargando registros...</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
