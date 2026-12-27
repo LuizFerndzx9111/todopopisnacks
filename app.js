@@ -10,7 +10,10 @@ const TODOPOPI_CONFIG = {
   // Si no existe, se reproduce automáticamente la música ambiente integrada vía Web Audio API.
   customAudioUrl: 'assets/audio/ambient.mp3',
 
-  // Opcional: conecta Supabase (gratis) para guardar TODAS las visitas globales de cualquier dispositivo.
+  // Contador global automático en la nube (funciona en cualquier teléfono o modo incógnito)
+  globalCounterNamespace: 'todopopisnacks-rd-v1',
+
+  // Opcional: conecta Supabase (gratis) para guardar también la tabla detallada de IP/teléfono de todos los visitantes.
   supabaseUrl: '',
   supabaseAnonKey: '',
   supabaseTable: 'page_visits',
@@ -392,10 +395,11 @@ orderForm?.addEventListener('submit', (e) => {
 updatePreview();
 
 // ============================================================================
-// Música de fondo modo ambiente (MP3 opcional o sintetizador Web Audio API)
+// Música de fondo modo ambiente (Play / Stop + Auto-inicio al abrir)
 // ============================================================================
 const ambientWidget = document.getElementById('ambientWidget');
-const ambientToggleBtn = document.getElementById('ambientToggleBtn');
+const ambientPlayBtn = document.getElementById('ambientPlayBtn');
+const ambientStopBtn = document.getElementById('ambientStopBtn');
 const ambientStatus = document.getElementById('ambientStatus');
 const ambientVolume = document.getElementById('ambientVolume');
 
@@ -406,7 +410,7 @@ const AmbientPlayer = (() => {
   let customAudio = null;
   let useCustomAudio = false;
   let isPlaying = false;
-  let userPaused = localStorage.getItem('todopopi_audio_muted') === '1';
+  let userStopped = localStorage.getItem('todopopi_audio_muted') === '1';
   let volumeLevel = Number(localStorage.getItem('todopopi_audio_vol') || '35') / 100;
 
   if (ambientVolume) {
@@ -453,10 +457,17 @@ const AmbientPlayer = (() => {
     });
   }
 
-  function updateUI() {
-    if (!ambientWidget || !ambientStatus) return;
-    ambientWidget.classList.toggle('is-playing', isPlaying);
-    ambientStatus.textContent = isPlaying ? 'Ambiente activo' : 'Música pausada';
+  function updateUI(waitingTouch = false) {
+    if (ambientWidget) ambientWidget.classList.toggle('is-playing', isPlaying);
+    if (ambientPlayBtn) ambientPlayBtn.classList.toggle('active', isPlaying);
+    if (ambientStopBtn) ambientStopBtn.classList.toggle('active', !isPlaying);
+    if (ambientStatus) {
+      ambientStatus.textContent = isPlaying
+        ? 'Sonando'
+        : waitingTouch
+          ? 'Toca para sonar'
+          : 'Detenido';
+    }
   }
 
   async function tryCustomAudio() {
@@ -521,19 +532,21 @@ const AmbientPlayer = (() => {
     return true;
   }
 
-  function pause() {
+  function stop() {
     isPlaying = false;
     if (customAudio) {
       customAudio.pause();
+      customAudio.currentTime = 0;
     }
     if (loopTimer) {
       clearInterval(loopTimer);
       loopTimer = null;
     }
+    chordStep = 0;
     if (ctx && ctx.state === 'running') {
       ctx.suspend().catch(() => {});
     }
-    updateUI();
+    updateUI(false);
   }
 
   function setVolume(val) {
@@ -546,37 +559,34 @@ const AmbientPlayer = (() => {
   }
 
   async function init() {
-    updateUI();
-    if (userPaused) return;
+    updateUI(false);
+    if (userStopped) return;
 
     const started = await start();
     if (!started) {
-      if (ambientStatus) ambientStatus.textContent = 'Toca para música';
+      updateUI(true);
+      const unlockEvents = ['pointerdown', 'touchstart', 'keydown', 'click'];
       const unlock = async () => {
-        if (userPaused) return;
+        if (userStopped) return;
         const ok = await start();
         if (ok) {
-          ['pointerdown', 'keydown', 'touchstart'].forEach((evt) =>
-            document.removeEventListener(evt, unlock)
-          );
+          unlockEvents.forEach((evt) => document.removeEventListener(evt, unlock));
         }
       };
-      ['pointerdown', 'keydown', 'touchstart'].forEach((evt) =>
-        document.addEventListener(evt, unlock, { passive: true })
-      );
+      unlockEvents.forEach((evt) => document.addEventListener(evt, unlock, { passive: true }));
     }
   }
 
-  ambientToggleBtn?.addEventListener('click', async () => {
-    if (isPlaying) {
-      userPaused = true;
-      localStorage.setItem('todopopi_audio_muted', '1');
-      pause();
-    } else {
-      userPaused = false;
-      localStorage.setItem('todopopi_audio_muted', '0');
-      await start();
-    }
+  ambientPlayBtn?.addEventListener('click', async () => {
+    userStopped = false;
+    localStorage.setItem('todopopi_audio_muted', '0');
+    await start();
+  });
+
+  ambientStopBtn?.addEventListener('click', () => {
+    userStopped = true;
+    localStorage.setItem('todopopi_audio_muted', '1');
+    stop();
   });
 
   ambientVolume?.addEventListener('input', (e) => {
@@ -589,13 +599,17 @@ const AmbientPlayer = (() => {
 AmbientPlayer.init();
 
 // ============================================================================
-// Analítica de visitas: Contador, IP pública, Sector y Exactitud (IP + GPS opcional)
+// Menú oculto en el Logo + Analítica global de visitas, IP, Sector y Teléfono
 // ============================================================================
-const openAnalyticsBtn = document.getElementById('openAnalyticsBtn');
+const brandMenuWrap = document.getElementById('brandMenuWrap');
+const brandLogoBtn = document.getElementById('brandLogoBtn');
+const logoStatsPopover = document.getElementById('logoStatsPopover');
+const openFullStatsFromLogo = document.getElementById('openFullStatsFromLogo');
+const miniVisitCount = document.getElementById('miniVisitCount');
+
 const closeAnalyticsBtn = document.getElementById('closeAnalyticsBtn');
 const analyticsModal = document.getElementById('analyticsModal');
 const analyticsBackdrop = document.getElementById('analyticsBackdrop');
-const visitBadgeCount = document.getElementById('visitBadgeCount');
 const kpiTotalVisits = document.getElementById('kpiTotalVisits');
 const kpiUniqueVisitors = document.getElementById('kpiUniqueVisitors');
 const kpiCurrentIp = document.getElementById('kpiCurrentIp');
@@ -607,8 +621,35 @@ const exportCsvBtn = document.getElementById('exportCsvBtn');
 
 const LOCAL_VISITS_KEY = 'todopopi_visits_v1';
 const VISITOR_ID_KEY = 'todopopi_visitor_id';
+const UNIQUE_COUNTED_KEY = 'todopopi_unique_counted_v1';
 let currentVisitRecord = null;
 let cachedVisits = [];
+let globalTotalVisits = null;
+let globalUniqueVisits = null;
+
+function setLogoPopoverOpen(isOpen) {
+  if (!logoStatsPopover || !brandLogoBtn) return;
+  logoStatsPopover.classList.toggle('open', isOpen);
+  logoStatsPopover.setAttribute('aria-hidden', String(!isOpen));
+  brandLogoBtn.setAttribute('aria-expanded', String(isOpen));
+}
+
+brandLogoBtn?.addEventListener('click', (e) => {
+  e.preventDefault();
+  const willOpen = !logoStatsPopover?.classList.contains('open');
+  setLogoPopoverOpen(willOpen);
+});
+
+openFullStatsFromLogo?.addEventListener('click', () => {
+  setLogoPopoverOpen(false);
+  openAnalyticsModal();
+});
+
+document.addEventListener('click', (e) => {
+  if (brandMenuWrap && !brandMenuWrap.contains(e.target)) {
+    setLogoPopoverOpen(false);
+  }
+});
 
 function getVisitorId() {
   let id = localStorage.getItem(VISITOR_ID_KEY);
@@ -619,11 +660,85 @@ function getVisitorId() {
   return id;
 }
 
-function getDeviceSummary() {
+function detectBrowserName(ua) {
+  if (/Instagram/i.test(ua)) return 'App Instagram';
+  if (/FBAN|FBAV/i.test(ua)) return 'App Facebook';
+  if (/Edg\//i.test(ua)) return 'Edge';
+  if (/OPR|Opera/i.test(ua)) return 'Opera';
+  if (/Chrome|CriOS/i.test(ua)) return 'Chrome';
+  if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) return 'Safari';
+  if (/Firefox|FxiOS/i.test(ua)) return 'Firefox';
+  return 'Navegador';
+}
+
+async function getDetailedDeviceInfo() {
   const ua = navigator.userAgent || '';
-  const isMobile = /Android|iPhone|iPad|Mobile/i.test(ua);
-  const platform = navigator.userAgentData?.platform || (isMobile ? 'Móvil' : 'Escritorio');
-  return `${platform} (${window.screen.width}x${window.screen.height})`;
+  const browser = detectBrowserName(ua);
+  const screenInfo = `${window.screen.width}x${window.screen.height}`;
+  const net = navigator.connection?.effectiveType ? ` · ${navigator.connection.effectiveType.toUpperCase()}` : '';
+
+  let osOrPhone = '';
+  if (navigator.userAgentData?.getHighEntropyValues) {
+    try {
+      const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion']);
+      const plat = hints.platform || '';
+      const ver = hints.platformVersion ? ` ${hints.platformVersion.split('.')[0]}` : '';
+      const model = hints.model ? ` · ${hints.model}` : '';
+      if (plat || model) {
+        osOrPhone = `${plat}${ver}${model}`;
+      }
+    } catch {
+      // Usa respaldo del userAgent
+    }
+  }
+
+  if (!osOrPhone) {
+    if (/iPhone/i.test(ua)) {
+      const iosVer = ua.match(/OS (\d+[_.\d]*)/)?.[1]?.replace(/_/g, '.') || '';
+      osOrPhone = `iPhone (iOS ${iosVer})`.trim();
+    } else if (/iPad/i.test(ua)) {
+      osOrPhone = 'iPad';
+    } else if (/Android/i.test(ua)) {
+      const andVer = ua.match(/Android\s([\d.]+)/)?.[1] || '';
+      const modelMatch = ua.match(/Android\s[\d.]+;\s([^;)]+)/)?.[1]?.trim() || '';
+      const cleanModel = modelMatch && !/^K$/i.test(modelMatch) ? ` · ${modelMatch}` : '';
+      osOrPhone = `Android ${andVer}${cleanModel}`.trim();
+    } else if (/Windows/i.test(ua)) {
+      osOrPhone = 'Windows PC';
+    } else if (/Mac OS X/i.test(ua)) {
+      osOrPhone = 'Mac';
+    } else {
+      osOrPhone = navigator.platform || 'Dispositivo';
+    }
+  }
+
+  return `${osOrPhone} · ${browser} (${screenInfo}${net})`;
+}
+
+async function syncGlobalAbacusCounters() {
+  const ns = encodeURIComponent(TODOPOPI_CONFIG.globalCounterNamespace || 'todopopisnacks-rd-v1');
+  try {
+    const hitRes = await fetch(`https://abacus.jasoncameron.dev/hit/${ns}/visits`, { cache: 'no-store' });
+    if (hitRes.ok) {
+      const hitData = await hitRes.json();
+      if (typeof hitData.value === 'number') {
+        globalTotalVisits = hitData.value;
+      }
+    }
+
+    const alreadyUnique = localStorage.getItem(UNIQUE_COUNTED_KEY) === '1';
+    const uniqueAction = alreadyUnique ? 'get' : 'hit';
+    const uniqRes = await fetch(`https://abacus.jasoncameron.dev/${uniqueAction}/${ns}/unique`, { cache: 'no-store' });
+    if (uniqRes.ok) {
+      const uniqData = await uniqRes.json();
+      if (typeof uniqData.value === 'number') {
+        globalUniqueVisits = uniqData.value;
+        if (!alreadyUnique) localStorage.setItem(UNIQUE_COUNTED_KEY, '1');
+      }
+    }
+  } catch {
+    // Si está sin conexión usa el conteo local
+  }
 }
 
 async function fetchIpLocation() {
@@ -781,10 +896,12 @@ function escapeHtml(str) {
 }
 
 function renderAnalyticsUI() {
-  const total = cachedVisits.length;
-  const uniqueCount = new Set(cachedVisits.map((v) => v.ip || v.visitor_id)).size;
+  const localTotal = cachedVisits.length;
+  const total = typeof globalTotalVisits === 'number' ? Math.max(globalTotalVisits, localTotal) : localTotal;
+  const localUnique = new Set(cachedVisits.map((v) => v.ip || v.visitor_id)).size;
+  const uniqueCount = typeof globalUniqueVisits === 'number' ? Math.max(globalUniqueVisits, localUnique) : localUnique;
 
-  if (visitBadgeCount) visitBadgeCount.textContent = String(total);
+  if (miniVisitCount) miniVisitCount.textContent = String(total);
   if (kpiTotalVisits) kpiTotalVisits.textContent = String(total);
   if (kpiUniqueVisitors) kpiUniqueVisitors.textContent = String(uniqueCount);
 
@@ -799,9 +916,13 @@ function renderAnalyticsUI() {
   }
 
   if (analyticsModeNote) {
-    analyticsModeNote.textContent = isSupabaseConfigured()
-      ? 'Conectado a base global Supabase (muestra visitas reales de todos los usuarios).'
-      : 'Modo local del navegador (para ver visitas de otros usuarios en GitHub Pages, conecta Supabase en app.js).';
+    if (isSupabaseConfigured()) {
+      analyticsModeNote.textContent = 'Conectado a base global Supabase (conteo y tabla sincronizados en todos los teléfonos).';
+    } else if (typeof globalTotalVisits === 'number') {
+      analyticsModeNote.textContent = 'Conteo global activo en la nube (se suma desde cualquier teléfono o incógnito). Tabla inferior: historial de este navegador (conecta Supabase en app.js para sincronizar la tabla completa).';
+    } else {
+      analyticsModeNote.textContent = 'Modo local del navegador (sin conexión a internet para sincronizar el contador global).';
+    }
   }
 
   if (!visitsTableBody) return;
@@ -839,7 +960,12 @@ function renderAnalyticsUI() {
 }
 
 async function initVisitorAnalytics() {
-  const geo = await fetchIpLocation();
+  const [geo, deviceSummary] = await Promise.all([
+    fetchIpLocation(),
+    getDetailedDeviceInfo(),
+    syncGlobalAbacusCounters(),
+  ]);
+
   currentVisitRecord = {
     visit_id: `vis-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
     visitor_id: getVisitorId(),
@@ -853,7 +979,7 @@ async function initVisitorAnalytics() {
     accuracy_meters: geo.accuracyMeters,
     lat: geo.lat,
     lon: geo.lon,
-    device: getDeviceSummary(),
+    device: deviceSummary,
   };
 
   if (isSupabaseConfigured()) {
@@ -976,12 +1102,14 @@ function closeAnalyticsModal() {
   document.body.style.overflow = '';
 }
 
-openAnalyticsBtn?.addEventListener('click', openAnalyticsModal);
 closeAnalyticsBtn?.addEventListener('click', closeAnalyticsModal);
 analyticsBackdrop?.addEventListener('click', closeAnalyticsModal);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && analyticsModal?.classList.contains('open')) {
-    closeAnalyticsModal();
+  if (e.key === 'Escape') {
+    setLogoPopoverOpen(false);
+    if (analyticsModal?.classList.contains('open')) {
+      closeAnalyticsModal();
+    }
   }
 });
 

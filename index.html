@@ -33,13 +33,23 @@
   <!-- Navegación principal -->
   <header class="site-header" id="inicio">
     <div class="container header-inner">
-      <a href="#inicio" class="brand" aria-label="TodoPopiSnacks Inicio">
-        <img src="assets/img/logo-ig.jpg" alt="Logo oficial de TodoPopiSnacks" class="brand-logo" />
-        <div class="brand-text">
-          <span class="brand-name">TodoPopi<span class="brand-accent">Snacks</span></span>
-          <span class="brand-handle">@todopopisnacks</span>
+      <div class="brand-menu-wrap" id="brandMenuWrap">
+        <a href="#inicio" class="brand" id="brandLogoBtn" aria-label="TodoPopiSnacks Inicio" aria-expanded="false" aria-controls="logoStatsPopover">
+          <img src="assets/img/logo-ig.jpg" alt="Logo oficial de TodoPopiSnacks" class="brand-logo" />
+          <div class="brand-text">
+            <span class="brand-name">TodoPopi<span class="brand-accent">Snacks</span></span>
+            <span class="brand-handle">@todopopisnacks</span>
+          </div>
+        </a>
+
+        <div class="logo-stats-popover" id="logoStatsPopover" role="menu" aria-hidden="true">
+          <button type="button" class="logo-stats-item" id="openFullStatsFromLogo" role="menuitem">
+            <span class="logo-stats-dot" aria-hidden="true"></span>
+            <span>Personas que han entrado: <strong id="miniVisitCount">—</strong></span>
+            <span class="logo-stats-arrow" aria-hidden="true">→</span>
+          </button>
         </div>
-      </a>
+      </div>
 
       <button class="nav-toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false">
         <span></span>
@@ -502,13 +512,23 @@
     </div>
   </div>
 
-  <!-- Barra flotante discreta: Música ambiente + Panel de visitas -->
-  <div class="floating-tools-dock" aria-label="Controles de ambiente y analítica">
+  <!-- Barra flotante discreta: Música ambiente (Play / Stop) -->
+  <div class="floating-tools-dock" aria-label="Control de música ambiente">
     <div class="ambient-widget" id="ambientWidget">
-      <button type="button" class="ambient-toggle" id="ambientToggleBtn" aria-label="Reproducir o pausar música ambiente" title="Música ambiente">
-        <span class="ambient-icon" id="ambientIcon" aria-hidden="true">🎵</span>
-        <span class="ambient-label" id="ambientStatus">Música ambiente</span>
+      <span class="ambient-icon" id="ambientIcon" aria-hidden="true">🎵</span>
+      <button type="button" class="ambient-ctrl-btn" id="ambientPlayBtn" aria-label="Play música ambiente" title="Play">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z"></path>
+        </svg>
+        <span>Play</span>
       </button>
+      <button type="button" class="ambient-ctrl-btn" id="ambientStopBtn" aria-label="Stop música ambiente" title="Stop">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+          <path d="M6 6h12v12H6z"></path>
+        </svg>
+        <span>Stop</span>
+      </button>
+      <span class="ambient-label" id="ambientStatus">Ambiente</span>
       <input
         type="range"
         id="ambientVolume"
@@ -519,11 +539,6 @@
         aria-label="Volumen de música ambiente"
       />
     </div>
-
-    <button type="button" class="analytics-trigger" id="openAnalyticsBtn" aria-label="Abrir panel de visitas y ubicación">
-      <span class="pulse-dot" aria-hidden="true"></span>
-      <span>Visitas: <strong id="visitBadgeCount">—</strong></span>
-    </button>
   </div>
 
   <!-- Modal Panel de Visitas, IP, Sector y Exactitud -->

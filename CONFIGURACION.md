@@ -3,9 +3,10 @@
 La página ya funciona completa al abrirla o subirla a GitHub Pages / cualquier servidor.
 Si deseas activar **visitas globales de todos los visitantes** y **sincronización automática de nuevas fotos de Instagram**, sigue estos pasos:
 
-## 1. Guardar visitas globales de todos los usuarios (Supabase gratis)
+## 1. Conteo global automático y tabla detallada (Supabase gratis opcional)
 
-En GitHub Pages (sitio estático sin servidor propio), cada navegador solo ve su propio `localStorage`. Para ver en una sola tabla **todas las visitas, IPs, sectores y exactitud** de cualquier persona que entre desde su teléfono:
+- **Conteo global listo sin configurar nada:** la página suma y muestra automáticamente las visitas y visitantes únicos desde cualquier teléfono o modo incógnito usando `abacus.jasoncameron.dev` (visible tocando el logo de **TodoPopiSnacks**).
+- **Tabla detallada global (IP, sector y teléfono de todos los dispositivos):** para ver en la tabla inferior el historial de *todos* los visitantes desde cualquier teléfono en una sola base privada:
 
 1. Crea un proyecto gratis en [Supabase](https://supabase.com/).
 2. Ve a **SQL Editor** y ejecuta este script:

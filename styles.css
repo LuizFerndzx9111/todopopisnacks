@@ -1213,7 +1213,72 @@ a {
 }
 
 
-/* Barra flotante de Música Ambiente y Analítica */
+/* Mini menú discreto al tocar el logo */
+.brand-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.logo-stats-popover {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  left: 0;
+  z-index: 80;
+  min-width: 265px;
+  background: rgba(20, 16, 14, 0.97);
+  border: 1px solid rgba(229, 154, 45, 0.45);
+  border-radius: 14px;
+  padding: 0.35rem;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  display: none;
+}
+
+.logo-stats-popover.open {
+  display: block;
+}
+
+.logo-stats-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: transparent;
+  border: none;
+  color: var(--text-light);
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.18s ease;
+}
+
+.logo-stats-item:hover {
+  background: rgba(229, 154, 45, 0.14);
+}
+
+.logo-stats-item strong {
+  color: var(--gold);
+}
+
+.logo-stats-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+
+.logo-stats-arrow {
+  margin-left: auto;
+  color: var(--gold);
+}
+
+/* Barra flotante de Música Ambiente (Play / Stop) */
 .floating-tools-dock {
   position: fixed;
   bottom: 1rem;
@@ -1226,32 +1291,50 @@ a {
   max-width: calc(100vw - 2rem);
 }
 
-.ambient-widget,
-.analytics-trigger {
+.ambient-widget {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
   background: rgba(20, 16, 14, 0.92);
   color: var(--text-light);
   border: 1px solid rgba(229, 154, 45, 0.45);
   border-radius: 999px;
-  padding: 0.45rem 0.85rem;
+  padding: 0.42rem 0.8rem;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(10px);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
-.ambient-toggle {
+.ambient-ctrl-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  background: transparent;
-  border: none;
-  color: inherit;
+  gap: 0.28rem;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 250, 243, 0.18);
+  color: var(--text-light);
+  border-radius: 999px;
+  padding: 0.28rem 0.62rem;
   font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
   cursor: pointer;
-  padding: 0;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.ambient-ctrl-btn:hover {
+  border-color: var(--gold);
+}
+
+.ambient-ctrl-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #16100b;
+}
+
+.ambient-label {
+  color: var(--text-light-muted);
+  font-size: 0.76rem;
 }
 
 .ambient-widget.is-playing .ambient-icon {
@@ -1264,23 +1347,9 @@ a {
 }
 
 .ambient-volume {
-  width: 64px;
+  width: 58px;
   accent-color: var(--gold);
   cursor: pointer;
-}
-
-.analytics-trigger {
-  cursor: pointer;
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.analytics-trigger:hover {
-  transform: translateY(-2px);
-  border-color: var(--gold);
-}
-
-.analytics-trigger strong {
-  color: var(--gold);
 }
 
 /* Modal de Analítica */
