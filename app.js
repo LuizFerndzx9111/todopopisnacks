@@ -6,9 +6,9 @@ const TODOPOPI_CONFIG = {
   // para que cada foto nueva que subas a @todopopisnacks aparezca automáticamente.
   instagramFeedUrl: '',
 
-  // Opcional: ruta de un archivo MP3 propio (ej. 'assets/audio/ambient.mp3').
-  // Si no existe, se reproduce automáticamente la música ambiente integrada vía Web Audio API.
-  customAudioUrl: 'assets/audio/ambient.mp3',
+  // Opcional: si subes un MP3 propio (ej. 'assets/audio/ambient.mp3'), pon su ruta aquí.
+  // Vacío = música ambiente integrada instantánea vía Web Audio API (sin esperas de red).
+  customAudioUrl: '',
 
   // Contador global automático en la nube (funciona en cualquier teléfono o modo incógnito)
   globalCounterNamespace: 'todopopisnacks-rd-v1',
@@ -410,7 +410,7 @@ const AmbientPlayer = (() => {
   let customAudio = null;
   let useCustomAudio = false;
   let isPlaying = false;
-  let userStopped = localStorage.getItem('todopopi_audio_muted') === '1';
+  let userStopped = false;
   let volumeLevel = Number(localStorage.getItem('todopopi_audio_vol') || '35') / 100;
 
   if (ambientVolume) {
@@ -459,8 +459,8 @@ const AmbientPlayer = (() => {
 
   function updateUI(waitingTouch = false) {
     if (ambientWidget) ambientWidget.classList.toggle('is-playing', isPlaying);
-    if (ambientPlayBtn) ambientPlayBtn.classList.toggle('active', isPlaying);
-    if (ambientStopBtn) ambientStopBtn.classList.toggle('active', !isPlaying);
+    if (ambientPlayBtn) ambientPlayBtn.classList.toggle('active', isPlaying || (!userStopped && waitingTouch));
+    if (ambientStopBtn) ambientStopBtn.classList.toggle('active', userStopped || (!isPlaying && !waitingTouch));
     if (ambientStatus) {
       ambientStatus.textContent = isPlaying
         ? 'Sonando'
@@ -470,36 +470,23 @@ const AmbientPlayer = (() => {
     }
   }
 
-  async function tryCustomAudio() {
-    if (!TODOPOPI_CONFIG.customAudioUrl) return false;
-    try {
-      const check = await fetch(TODOPOPI_CONFIG.customAudioUrl, { method: 'HEAD' });
-      if (!check.ok) return false;
-      customAudio = new Audio(TODOPOPI_CONFIG.customAudioUrl);
-      customAudio.loop = true;
-      customAudio.volume = volumeLevel;
-      useCustomAudio = true;
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
   async function start() {
     if (isPlaying) return true;
-    if (!useCustomAudio && !customAudio) {
-      await tryCustomAudio();
-    }
 
-    if (useCustomAudio && customAudio) {
+    if (TODOPOPI_CONFIG.customAudioUrl) {
       try {
+        if (!customAudio) {
+          customAudio = new Audio(TODOPOPI_CONFIG.customAudioUrl);
+          customAudio.loop = true;
+          useCustomAudio = true;
+        }
         customAudio.volume = volumeLevel;
         await customAudio.play();
         isPlaying = true;
-        updateUI();
+        updateUI(false);
         return true;
       } catch {
-        return false;
+        useCustomAudio = false;
       }
     }
 
@@ -528,7 +515,7 @@ const AmbientPlayer = (() => {
     if (!loopTimer) {
       loopTimer = setInterval(playChordPad, 3800);
     }
-    updateUI();
+    updateUI(false);
     return true;
   }
 
@@ -559,33 +546,29 @@ const AmbientPlayer = (() => {
   }
 
   async function init() {
-    updateUI(false);
-    if (userStopped) return;
-
     const started = await start();
     if (!started) {
       updateUI(true);
-      const unlockEvents = ['pointerdown', 'touchstart', 'keydown', 'click'];
-      const unlock = async () => {
+      const unlockEvents = ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click'];
+      const unlock = async (evt) => {
         if (userStopped) return;
+        if (evt.target && ambientStopBtn?.contains(evt.target)) return;
         const ok = await start();
         if (ok) {
-          unlockEvents.forEach((evt) => document.removeEventListener(evt, unlock));
+          unlockEvents.forEach((name) => document.removeEventListener(name, unlock));
         }
       };
-      unlockEvents.forEach((evt) => document.addEventListener(evt, unlock, { passive: true }));
+      unlockEvents.forEach((name) => document.addEventListener(name, unlock, { passive: true }));
     }
   }
 
   ambientPlayBtn?.addEventListener('click', async () => {
     userStopped = false;
-    localStorage.setItem('todopopi_audio_muted', '0');
     await start();
   });
 
   ambientStopBtn?.addEventListener('click', () => {
     userStopped = true;
-    localStorage.setItem('todopopi_audio_muted', '1');
     stop();
   });
 
